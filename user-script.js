@@ -2954,33 +2954,44 @@ const generateResponse = (incomingChatLi) => {
     }
 
     // [FIX] ใช้ GET แทน POST เพื่อหลีกเลี่ยง CORS preflight
-    const params = new URLSearchParams({
-        action: 'callGemini',
-        msg: userMessage,
-        kb: knowledgeBase.substring(0, 2000) // จำกัดความยาว URL
-    });
+   // 1. จัดเตรียมข้อมูลให้ตรงกับโครงสร้าง action และ payload ของ Apps Script
+const requestBody = {
+    action: 'callGemini',
+    payload: {
+        userMessage: userMessage,
+        knowledgeBase: knowledgeBase // ส่งข้อมูลได้ทั้งหมด ไม่จำกัด 2,000 ตัวอักษรแล้ว
+    }
+};
 
-    fetch(`${APPS_SCRIPT_URL}?${params}`, { method: 'GET' })
-        .then(res => {
-            if (!res.ok) {
-                throw new Error(`HTTP error! status: ${res.status}`);
-            }
-            return res.json();
-        })
-        .then(response => {
-            if (response.text) {
-                messageElement.textContent = response.text.trim();
-            } else {
-                // ถ้า response เป็น JSON แต่ไม่มี key 'text'
-                throw new Error(response.error || "ไม่ได้รับคำตอบที่ถูกต้องจากระบบ");
-            }
-        })
-        .catch(error => {
-            messageElement.classList.add("error");
-            messageElement.textContent = "ขออภัยค่ะ เกิดข้อผิดพลาด: " + error.message;
-        })
-        .finally(() => chatbox.scrollTo(0, chatbox.scrollHeight));
-}
+// 2. ส่งคำขอแบบ POST ไปยัง Google Apps Script
+fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: {
+        // ใช้ text/plain เพื่อป้องกันเบราว์เซอร์ติดปัญหา CORS Preflight (OPTIONS) กับ Apps Script
+        'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify(requestBody)
+})
+.then(res => {
+    if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`);
+    }
+    return res.json();
+})
+.then(response => {
+    // ตรวจสอบคำตอบที่ส่งกลับมาจากฟังก์ชัน callGeminiAPI
+    if (response.text) {
+        messageElement.textContent = response.text.trim();
+    } else {
+        throw new Error(response.message || response.error || "ไม่ได้รับคำตอบที่ถูกต้องจากระบบ");
+    }
+})
+.catch(error => {
+    messageElement.classList.add("error");
+    messageElement.textContent = "ขออภัยค่ะ เกิดข้อผิดพลาด: " + error.message;
+})
+.finally(() => chatbox.scrollTo(0, chatbox.scrollHeight));
+
 
 const handleChat = () => {
     userMessage = chatInput.value.trim();
