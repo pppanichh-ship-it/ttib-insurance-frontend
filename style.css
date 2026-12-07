@@ -157,7 +157,7 @@ body {
 .fixed-actions-bar {
     position: relative; /* เปลี่ยนเป็น relative เพื่อให้อยู่ในลำดับของหน้าเว็บ */
     margin: 50px auto; /* จัดกึ่งกลางและเว้นระยะบน-ล่าง */
-    z-index: 100;
+    z-index: 10;
     background: rgba(255, 255, 255, 0.85);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
